@@ -1,0 +1,178 @@
+/*
+  Web3Bridge deck theme
+  ---------------------
+  No published Web3Bridge style guide exists publicly (verified: their site only
+  ships a light/dark toggle, no exposed design tokens). This palette is a deliberate
+  inference, not a scrape:
+    - Deep indigo/near-black base -> matches the dark half of their site's toggle,
+      and is the dominant register across Web3/blockchain African tech branding
+      (TechCabal feature art, Polygon/Consensys partner materials, event flyers).
+    - Amber/gold accent -> distinct from the generic "crypto blue" cliché, reads as
+      warm and African rather than Silicon-Valley-generic, and doubles as a nod to
+      Python's own brand yellow given this is a Python cohort.
+    - Signal-green success accent -> used sparingly for "shipped/done" states,
+      common in terminal/dev-tool contexts this cohort lives in.
+  If real brand assets surface, swap the variables below — nothing else needs to change.
+*/
+
+:root {
+  --w3b-ink: #0F0E1F;        /* primary background */
+  --w3b-indigo: #1B1836;     /* card / secondary surface */
+  --w3b-indigo-2: #262148;   /* lighter card surface */
+  --w3b-violet: #4C3B8C;     /* mid accent, headers on dark cards */
+  --w3b-amber: #E8A33D;      /* primary accent */
+  --w3b-amber-dim: #A97A2E;
+  --w3b-green: #3FB98A;      /* success / shipped */
+  --w3b-red: #D9614E;        /* warning / eviction / error */
+  --w3b-offwhite: #F6F4EF;
+  --w3b-paper: #FBFAF7;      /* light-mode background */
+  --w3b-slate: #9C97BC;      /* muted text on dark */
+  --w3b-grey: #6B6880;       /* muted text on light */
+  --w3b-code-bg: #171429;
+  --w3b-mono: "JetBrains Mono", "Fira Code", "Consolas", monospace;
+  --w3b-sans: "Manrope", "Inter", "Segoe UI", Arial, sans-serif;
+  --w3b-display: "Space Grotesk", "Manrope", Arial, sans-serif;
+}
+
+.reveal {
+  font-family: var(--w3b-sans);
+  color: var(--w3b-offwhite);
+}
+
+.reveal .slides section {
+  background: var(--w3b-ink);
+  text-align: left;
+  padding: 48px 56px;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+/* Default dark slide */
+.reveal .slides section.w3b-dark { background: var(--w3b-ink); color: var(--w3b-offwhite); }
+.reveal .slides section.w3b-light { background: var(--w3b-paper); color: #221F33; }
+.reveal .slides section.w3b-violet { background: linear-gradient(135deg, #241f4a 0%, #150f30 100%); color: var(--w3b-offwhite); }
+
+.reveal h1, .reveal h2, .reveal h3 {
+  font-family: var(--w3b-display);
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: -0.01em;
+}
+
+.reveal h1 { font-size: 2.1em; color: var(--w3b-offwhite); }
+.reveal h2 { font-size: 1.55em; color: var(--w3b-offwhite); margin-bottom: 0.4em; }
+.reveal section.w3b-light h1,
+.reveal section.w3b-light h2,
+.reveal section.w3b-light h3 { color: #1B1836; }
+
+.reveal .eyebrow {
+  font-family: var(--w3b-sans);
+  font-size: 0.5em;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--w3b-amber);
+  text-transform: uppercase;
+  margin-bottom: 0.6em;
+  display: block;
+}
+
+.reveal p, .reveal li { font-size: 0.62em; line-height: 1.5; }
+.reveal ul, .reveal ol { display: block; margin-left: 0.6em; }
+.reveal li { margin-bottom: 0.35em; }
+.reveal li::marker { color: var(--w3b-amber); }
+.reveal section.w3b-light li::marker { color: var(--w3b-violet); }
+
+.reveal a { color: var(--w3b-amber); }
+
+/* Tables — base theme defaults are far too large without this */
+.reveal table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.52em;
+  margin: 0.3em 0;
+}
+.reveal table th,
+.reveal table td {
+  padding: 8px 14px;
+  border: 1px solid #322C5C;
+  text-align: left;
+  line-height: 1.3;
+}
+.reveal table th {
+  background: var(--w3b-indigo-2);
+  color: var(--w3b-amber);
+  font-family: var(--w3b-display);
+}
+.reveal section.w3b-light table th,
+.reveal section.w3b-light table td { border-color: #DDD8D0; }
+.reveal section.w3b-light table th { background: #EFEBE3; color: var(--w3b-violet); }
+.reveal table small { font-size: 0.85em; opacity: 0.75; }
+
+/* Code blocks */
+.reveal pre {
+  box-shadow: none;
+  width: 100%;
+}
+.reveal pre code {
+  background: var(--w3b-code-bg);
+  border: 1px solid #2E2A50;
+  border-radius: 8px;
+  font-family: var(--w3b-mono);
+  font-size: 0.52em;
+  padding: 18px 20px;
+  color: #F2D9A8;
+  max-height: 520px;
+}
+
+.reveal code { font-family: var(--w3b-mono); color: var(--w3b-amber); }
+
+/* Utility card */
+.w3b-card {
+  background: var(--w3b-indigo-2);
+  border-radius: 14px;
+  padding: 22px 26px;
+  border: 1px solid #322C5C;
+}
+.w3b-card h3 { color: var(--w3b-amber); font-size: 0.75em; margin-top: 0; }
+.w3b-card p, .w3b-card li { font-size: 0.85em; }
+
+.w3b-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.w3b-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+
+.w3b-pill {
+  display: inline-block;
+  background: var(--w3b-code-bg);
+  border: 1px solid #322C5C;
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-family: var(--w3b-mono);
+  font-size: 0.55em;
+  color: var(--w3b-amber);
+  margin: 3px 6px 3px 0;
+}
+
+.w3b-tag-green { color: var(--w3b-green); font-weight: 700; }
+.w3b-tag-red { color: var(--w3b-red); font-weight: 700; }
+.w3b-tag-amber { color: var(--w3b-amber); font-weight: 700; }
+
+.w3b-callout {
+  border-left: 4px solid var(--w3b-amber);
+  background: rgba(232, 163, 61, 0.08);
+  padding: 14px 20px;
+  border-radius: 0 8px 8px 0;
+  font-size: 0.6em;
+}
+.w3b-callout.warn { border-left-color: var(--w3b-red); background: rgba(217, 97, 78, 0.1); }
+.w3b-callout.win { border-left-color: var(--w3b-green); background: rgba(63, 185, 138, 0.1); }
+
+.w3b-footer-tag {
+  position: absolute;
+  bottom: 24px;
+  left: 56px;
+  font-size: 0.32em;
+  color: var(--w3b-slate);
+  letter-spacing: 0.05em;
+}
+
+.reveal .progress { color: var(--w3b-amber); }
+.reveal .controls { color: var(--w3b-amber); }

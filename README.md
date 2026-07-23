@@ -1,0 +1,90 @@
+# Web3Bridge — Backend Development with Python: Cohort Handbook
+
+A slide-deck "book" for the 16-week Backend with Python cohort. `index.html` is
+the table of contents. Each chapter link opens `deck.html?week=N`, a reveal.js
+presentation built from the matching file in `weeks/`.
+
+Currently covers Weeks 0 through 5. Weeks 6-17 are listed as upcoming on the
+cover page and will slot in the same way: drop a `weekN.md` into `weeks/`,
+add one entry to the `WEEKS` array in `deck.html`, add one card to `index.html`.
+
+## Running it locally
+
+You need a real HTTP server, not a double-clicked file, because the deck
+fetches each week's markdown over `fetch()`, and browsers block that on
+`file://` URLs.
+
+```bash
+cd web3bridge-book
+python3 -m http.server 8080
+```
+
+Open `http://localhost:8080`. No build step, no dependencies to install.
+
+If you don't have Python, any static server works the same way, for example
+`npx serve .` or the VS Code "Live Server" extension.
+
+## Putting it on GitHub
+
+```bash
+cd web3bridge-book
+git init
+git add .
+git commit -m "Web3Bridge cohort handbook: weeks 0-5"
+git branch -M main
+git remote add origin https://github.com/<your-username>/<your-repo>.git
+git push -u origin main
+```
+
+Replace `<your-username>/<your-repo>` with a repo you've created on GitHub
+(empty, no README/license added on GitHub's side, so the push doesn't conflict).
+
+## Hosting it on Render
+
+Render treats this as a plain static site. No build command, no server process.
+
+**Dashboard method (no extra files needed):**
+
+1. Go to the Render dashboard and choose **New > Static Site**.
+2. Connect the GitHub repo you just pushed.
+3. Settings:
+   - **Build Command:** leave blank
+   - **Publish Directory:** `.`
+4. Click **Create Static Site**. Render gives you a `https://<name>.onrender.com` URL within a minute or two.
+
+**Blueprint method (uses the included `render.yaml`):**
+
+1. In the Render dashboard, choose **New > Blueprint**.
+2. Point it at the same GitHub repo. Render reads `render.yaml` from the repo
+   root and configures the static site automatically.
+
+Either way works. The dashboard method is one click faster if you're doing
+this once; the Blueprint method is nicer if you'll be tearing down and
+recreating the service later.
+
+## Updating content later
+
+Because it's a static site, publishing an update is just:
+
+```bash
+git add .
+git commit -m "Add week 6"
+git push
+```
+
+Render auto-deploys on every push to the connected branch. No manual redeploy step.
+
+## Project structure
+
+```
+.
+├── index.html              Table of contents / book cover
+├── deck.html                Reveal.js chapter viewer (?week=N picks the file)
+├── render.yaml               Render Blueprint config
+├── css/
+│   └── web3bridge-theme.css  Custom theme (see the comment at the top for
+│                              the honest note on where the palette came from)
+├── vendor/reveal/            Local copy of reveal.js, no CDN dependency
+└── weeks/
+    ├── week0.md ... week5.md
+```

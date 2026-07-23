@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Backend Development with Python: Web3Bridge Cohort</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="css/web3bridge-theme.css" />
+  <style>
+    body {
+      margin: 0;
+      background: var(--w3b-ink);
+      color: var(--w3b-offwhite);
+      font-family: var(--w3b-sans);
+      min-height: 100vh;
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 64px 32px 96px;
+    }
+    .cover-eyebrow {
+      font-size: 13px; font-weight: 700; letter-spacing: 0.18em;
+      color: var(--w3b-amber); text-transform: uppercase;
+    }
+    h1.book-title {
+      font-family: var(--w3b-display);
+      font-size: 2.6em; margin: 0.3em 0 0.1em; font-weight: 700; letter-spacing: -0.01em;
+    }
+    .book-sub {
+      color: var(--w3b-slate); font-size: 1.1em; margin-bottom: 2.4em; max-width: 640px;
+      line-height: 1.5;
+    }
+    .chapters {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+    }
+    .chapter-card {
+      display: block;
+      background: var(--w3b-indigo-2);
+      border: 1px solid #322C5C;
+      border-radius: 14px;
+      padding: 24px 26px;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+      position: relative;
+    }
+    .chapter-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--w3b-amber);
+    }
+    .chapter-num {
+      font-family: var(--w3b-display);
+      font-size: 0.8em; font-weight: 700; color: var(--w3b-amber);
+      letter-spacing: 0.05em;
+    }
+    .chapter-title {
+      font-family: var(--w3b-display);
+      font-size: 1.25em; font-weight: 700; margin: 6px 0 8px;
+      color: var(--w3b-offwhite);
+    }
+    .chapter-desc {
+      font-size: 0.88em; color: var(--w3b-slate); line-height: 1.4;
+    }
+    .chapter-arrow {
+      position: absolute; top: 22px; right: 22px; color: var(--w3b-amber);
+      font-size: 1.2em;
+    }
+    .chapter-card.upcoming {
+      opacity: 0.45;
+      pointer-events: none;
+      border-style: dashed;
+    }
+    .chapter-card.upcoming .chapter-desc::after {
+      content: " (coming soon)";
+      font-style: italic;
+    }
+    footer {
+      margin-top: 56px; color: var(--w3b-grey); font-size: 0.8em; line-height: 1.6;
+    }
+    footer a { color: var(--w3b-amber); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="cover-eyebrow">Web3Bridge · Cohort Handbook</div>
+    <h1 class="book-title">Backend Development<br/>with Python</h1>
+    <p class="book-sub">
+      A 16-week cohort taking you from Python fundamentals to a deployed, tested,
+      documented REST API: Django, DRF, PostgreSQL, Docker, and a capstone build.
+      Each chapter below is a full presentation deck for that week's sessions.
+    </p>
+
+    <div class="chapters">
+      <a class="chapter-card" href="deck.html?week=0">
+        <span class="chapter-arrow">&rarr;</span>
+        <div class="chapter-num">CHAPTER 0</div>
+        <div class="chapter-title">Onboarding & Team Bonding</div>
+        <div class="chapter-desc">Who Web3Bridge is, cohort structure, icebreakers, environment setup.</div>
+      </a>
+      <a class="chapter-card" href="deck.html?week=1">
+        <span class="chapter-arrow">&rarr;</span>
+        <div class="chapter-num">CHAPTER 1</div>
+        <div class="chapter-title">Python Foundations I</div>
+        <div class="chapter-desc">Syntax, variables, control flow, functions, modules, Git basics.</div>
+      </a>
+      <a class="chapter-card" href="deck.html?week=2">
+        <span class="chapter-arrow">&rarr;</span>
+        <div class="chapter-num">CHAPTER 2</div>
+        <div class="chapter-title">Python Foundations II</div>
+        <div class="chapter-desc">Lists, dicts, sets, file handling, JSON, error handling.</div>
+      </a>
+      <a class="chapter-card" href="deck.html?week=3">
+        <span class="chapter-arrow">&rarr;</span>
+        <div class="chapter-num">CHAPTER 3</div>
+        <div class="chapter-title">OOP & HTTP Basics</div>
+        <div class="chapter-desc">Classes, inheritance, magic methods, HTTP, requests, Postman.</div>
+      </a>
+      <a class="chapter-card" href="deck.html?week=4">
+        <span class="chapter-arrow">&rarr;</span>
+        <div class="chapter-num">CHAPTER 4</div>
+        <div class="chapter-title">Django Fundamentals I</div>
+        <div class="chapter-desc">Projects & apps, URLs, views, templates, models, migrations, admin.</div>
+      </a>
+      <a class="chapter-card" href="deck.html?week=5">
+        <span class="chapter-arrow">&rarr;</span>
+        <div class="chapter-num">CHAPTER 5</div>
+        <div class="chapter-title">Django Fundamentals II & Eviction Test</div>
+        <div class="chapter-desc">The timed CRUD eviction, QuerySets, forms, static & media files.</div>
+      </a>
+
+      <div class="chapter-card upcoming">
+        <div class="chapter-num">CHAPTER 6</div>
+        <div class="chapter-title">Django REST Framework I</div>
+        <div class="chapter-desc">DRF setup, serializers, viewsets, routers.</div>
+      </div>
+      <div class="chapter-card upcoming">
+        <div class="chapter-num">CHAPTER 7–17</div>
+        <div class="chapter-title">The rest of the cohort</div>
+        <div class="chapter-desc">DRF II, auth, Postgres, deployment, testing, CI/CD, capstone.</div>
+      </div>
+    </div>
+
+    <footer>
+      Built for the Web3Bridge Backend Development with Python cohort.
+      No official Web3Bridge brand assets were available publicly at time of writing.
+      this palette is a deliberate, documented design choice (see <code>css/web3bridge-theme.css</code>).
+    </footer>
+  </div>
+</body>
+</html>

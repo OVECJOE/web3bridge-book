@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Web3Bridge · Backend with Python</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="vendor/reveal/reveal.css" />
+  <link rel="stylesheet" href="vendor/reveal/theme/black.css" id="reveal-base-theme" />
+  <link rel="stylesheet" href="vendor/reveal/plugin/highlight/monokai.css" />
+  <link rel="stylesheet" href="css/web3bridge-theme.css" />
+  <style>
+    body { margin: 0; }
+    #week-picker {
+      position: fixed; top: 10px; right: 10px; z-index: 1000;
+      background: #1B1836; border: 1px solid #322C5C; border-radius: 8px;
+      padding: 6px 10px; font-family: "Manrope", Arial, sans-serif;
+    }
+    #week-picker select {
+      background: #0F0E1F; color: #F6F4EF; border: 1px solid #4C3B8C;
+      border-radius: 6px; padding: 4px 8px; font-size: 13px;
+    }
+    #back-link {
+      color: #E8A33D; font-size: 12px; text-decoration: none; font-weight: 700;
+      font-family: "Manrope", Arial, sans-serif;
+    }
+    #back-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div id="week-picker">
+    <a href="index.html" id="back-link" title="Back to table of contents">&larr; Contents</a>
+    <label for="week-select" style="color:#9C97BC; font-size:12px; margin: 0 6px 0 14px;">Week</label>
+    <select id="week-select"></select>
+  </div>
+
+  <div class="reveal">
+    <div class="slides">
+      <section id="markdown-slides"
+               data-markdown=""
+               data-separator="^\r?\n---\r?\n$"
+               data-separator-vertical="^\r?\n--\r?\n$"
+               data-separator-notes="^Note:"
+               data-charset="utf-8">
+      </section>
+    </div>
+  </div>
+
+  <script src="vendor/reveal/reveal.js"></script>
+  <script src="vendor/reveal/plugin/markdown.js"></script>
+  <script src="vendor/reveal/plugin/highlight.js"></script>
+  <script src="vendor/reveal/plugin/notes.js"></script>
+  <script>
+    const WEEKS = [
+      { value: "0", file: "week0.md", label: "Week 0: Onboarding & Team Bonding" },
+      { value: "1", file: "week1.md", label: "Week 1: Python Foundations I" },
+      { value: "2", file: "week2.md", label: "Week 2: Python Foundations II" },
+      { value: "3", file: "week3.md", label: "Week 3: OOP & HTTP Basics" },
+      { value: "4", file: "week4.md", label: "Week 4: Django Fundamentals I" },
+      { value: "5", file: "week5.md", label: "Week 5: Django Fundamentals II & Eviction Test" },
+    ];
+
+    const params = new URLSearchParams(window.location.search);
+    const requestedWeek = params.get("week") || "0";
+    const current = WEEKS.find(w => w.value === requestedWeek) || WEEKS[0];
+
+    // Set the markdown source BEFORE Reveal ever initializes, no dynamic re-parsing needed.
+    document.getElementById("markdown-slides").setAttribute("data-markdown", "weeks/" + current.file);
+
+    const select = document.getElementById("week-select");
+    WEEKS.forEach(w => {
+      const opt = document.createElement("option");
+      opt.value = w.value; opt.textContent = w.label;
+      if (w.value === current.value) opt.selected = true;
+      select.appendChild(opt);
+    });
+    select.addEventListener("change", (e) => {
+      window.location.href = "deck.html?week=" + e.target.value;
+    });
+
+    Reveal.initialize({
+      hash: true,
+      slideNumber: true,
+      transition: "slide",
+      width: 1280,
+      height: 720,
+      margin: 0.04,
+      plugins: [ RevealMarkdown, RevealHighlight, RevealNotes ],
+    });
+  </script>
+</body>
+</html>

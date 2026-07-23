@@ -1,0 +1,11 @@
+# Render Blueprint for the Web3Bridge cohort handbook.
+# This is a plain multi-page static site (index.html, deck.html, weeks/*.md
+# fetched over HTTP), not a single-page app, so no rewrite rules are needed
+# or wanted here. Deploy via the Render dashboard (see README.md), or via
+# "New > Blueprint" in Render pointed at this file.
+services:
+  - type: web
+    name: web3bridge-backend-python-book
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: .
