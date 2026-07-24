@@ -298,6 +298,70 @@ Pick a free public API. GitHub's, a weather API, or similar, something with no a
 
 ---
 
+<!-- .slide: class="w3b-violet" -->
+<span class="eyebrow">Your project: LeadScout</span>
+
+## Week 3 piece: a real class for a real lead
+
+`looks_like_email()` from Week 1 was a plain function. Model a lead properly now.
+
+```python
+class EmailLead:
+    def __init__(self, address, source_url):
+        self.address = address
+        self.source_url = source_url
+        self.domain = address.split("@")[-1].lower()
+        self.verified = None
+    def __str__(self):
+        return f"{self.address} (from {self.source_url})"
+    def __eq__(self, other):
+        return self.address.lower() == other.address.lower()
+```
+
+`__eq__` matters: the same address found on two pages should count as one lead.
+
+--
+
+<!-- .slide: class="w3b-violet" -->
+### One new tool: basic regex
+
+Week 1's string-splitting approach can't pull an email out of a full paragraph of HTML. That needs pattern matching.
+
+```python
+import re
+
+EMAIL_PATTERN = re.compile(r"[\w.+-]+@[\w-]+\.[a-zA-Z]{2,}")
+
+text = "Contact us at hello@example.com or press@example.com for more."
+found = EMAIL_PATTERN.findall(text)
+print(found)   # ['hello@example.com', 'press@example.com']
+```
+
+This is the only piece of regex you need for now: one pattern, one method. We're not teaching regex as a topic this cohort, just borrowing this one tool because the job needs it.
+
+--
+
+<!-- .slide: class="w3b-violet" -->
+### Fetching and extracting, end to end
+
+```python
+import requests
+
+def find_emails_on_page(url):
+    try:
+        response = requests.get(url, timeout=5)
+        response.raise_for_status()
+    except requests.exceptions.RequestException:
+        return []   # page unreachable, treat as zero leads, don't crash the crawl
+
+    addresses = EMAIL_PATTERN.findall(response.text)
+    return [EmailLead(addr, url) for addr in addresses]
+```
+
+Same `try/except` pattern from this week's slides on handling failure. A single unreachable page should never take down a crawl of a hundred pages.
+
+---
+
 <!-- .slide: class="w3b-dark" -->
 <span class="eyebrow">Next week</span>
 

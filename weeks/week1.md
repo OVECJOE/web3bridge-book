@@ -275,6 +275,41 @@ A CLI script that:
 
 ---
 
+<!-- .slide: class="w3b-violet" -->
+<span class="eyebrow">Your project: LeadScout</span>
+
+## Starting the long build
+
+Alongside the cohort's own assignments, you're free to build something bigger across all 16 weeks. We'll call the example project **LeadScout**: a tool that finds public email addresses on the web and checks whether they're actually deliverable. Rename it whatever you like.
+
+This isn't a replacement for Saturday's work. It's an extra thread using the same skills, one week behind the curve on purpose, so you're applying what you already know instead of guessing ahead.
+
+--
+
+<!-- .slide: class="w3b-violet" -->
+### Week 1 piece: syntax validation
+
+With nothing but this week's tools, write a function that checks whether a string is *shaped* like a valid email. Not whether it exists, just whether the format is plausible.
+
+```python
+def looks_like_email(text):
+    if text.count("@") != 1:
+        return False
+    local, domain = text.split("@")
+    if not local or not domain:
+        return False
+    if "." not in domain:
+        return False
+    return True
+
+print(looks_like_email("ada@example.com"))   # True
+print(looks_like_email("not-an-email"))       # False
+```
+
+This is deliberately crude. Week 3 replaces it with something more precise. For now, `if`/`elif`, string methods, and a function are all you need, and all you have.
+
+---
+
 <!-- .slide: class="w3b-dark" -->
 <span class="eyebrow">Next week</span>
 

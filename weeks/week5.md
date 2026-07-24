@@ -266,6 +266,26 @@ Media is user-generated: profile photos, uploaded documents. Different from stat
 
 ---
 
+<!-- .slide: class="w3b-violet" -->
+<span class="eyebrow">Your project: LeadScout</span>
+
+## Week 5 piece: filtering a growing pile of leads
+
+Once you've crawled more than a handful of pages, "show me everything" stops being useful.
+
+```python
+# Leads from one domain, not yet verified
+Lead.objects.filter(domain="example.com", is_verified__isnull=True)
+
+# Search across address AND source_url
+from django.db.models import Q
+Lead.objects.filter(Q(address__icontains="ada") | Q(source_url__icontains="ada"))
+```
+
+<div class="w3b-callout">The Eviction Test this week is solo and graded. LeadScout is neither. Don't let one eat time from the other this week.</div>
+
+---
+
 <!-- .slide: class="w3b-light" -->
 <span class="eyebrow">Next week</span>
 

@@ -65,6 +65,12 @@
 .reveal section.w3b-light h2,
 .reveal section.w3b-light h3 { color: #1B1836; }
 
+/* Cards always sit on a dark indigo surface regardless of slide background,
+   so their heading color must win even inside a w3b-light section. The
+   selector above has specificity (0,2,2); this needs to beat it explicitly
+   rather than relying on source order. */
+.reveal .slides section .w3b-card h3 { color: var(--w3b-amber); }
+
 .reveal .eyebrow {
   font-family: var(--w3b-sans);
   font-size: 0.5em;
@@ -83,6 +89,16 @@
 .reveal section.w3b-light li::marker { color: var(--w3b-violet); }
 
 .reveal a { color: var(--w3b-amber); }
+
+/* Plain amber (#E8A33D) on the near-white paper background measures well
+   under WCAG AA contrast (~2:1). --w3b-amber-dim is a deliberately darker
+   shade of the same hue, used only on light slides, so eyebrows, links,
+   and inline code stay legible instead of just "technically not invisible." */
+.reveal section.w3b-light .eyebrow,
+.reveal section.w3b-light a,
+.reveal section.w3b-light code { color: var(--w3b-amber-dim); }
+/* ...except inside a card, which is always dark regardless of slide background */
+.reveal section.w3b-light .w3b-card code { color: var(--w3b-amber); }
 
 /* Tables — base theme defaults are far too large without this */
 .reveal table {
@@ -126,15 +142,20 @@
 
 .reveal code { font-family: var(--w3b-mono); color: var(--w3b-amber); }
 
-/* Utility card */
+/* Utility card
+   Background is always dark, regardless of which slide (light or dark)
+   it sits on, so text color must be set explicitly here, not inherited
+   from the section. This was previously a real bug: cards on w3b-light
+   slides inherited dark navy text over a dark indigo card background. */
 .w3b-card {
   background: var(--w3b-indigo-2);
   border-radius: 14px;
   padding: 22px 26px;
   border: 1px solid #322C5C;
+  color: var(--w3b-offwhite);
 }
 .w3b-card h3 { color: var(--w3b-amber); font-size: 0.75em; margin-top: 0; }
-.w3b-card p, .w3b-card li { font-size: 0.85em; }
+.w3b-card p, .w3b-card li { font-size: 0.85em; color: var(--w3b-offwhite); }
 
 .w3b-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 .w3b-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }

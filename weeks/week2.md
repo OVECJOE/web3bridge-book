@@ -266,6 +266,41 @@ Mentors will specifically try to break your app on Saturday. Build for that.
 
 ---
 
+<!-- .slide: class="w3b-violet" -->
+<span class="eyebrow">Your project: LeadScout</span>
+
+## Week 2 piece: storing what you find
+
+A crawler finds the same email more than once. A `set` dedupes for free, JSON persists between runs.
+
+```python
+import json
+
+def save_leads(emails, path="leads.json"):
+    unique = sorted(set(emails))
+    with open(path, "w") as f:
+        json.dump(unique, f, indent=2)
+```
+
+--
+
+<!-- .slide: class="w3b-violet" -->
+### Loading it back
+
+```python
+def load_leads(path="leads.json"):
+    try:
+        with open(path, "r") as f:
+            return set(json.load(f))
+    except FileNotFoundError:
+        return set()
+```
+
+A `set` while working with the data, a sorted `list` to serialize it (JSON has no set type), and `try/except` for the first run, when the file doesn't exist yet.
+
+
+---
+
 <!-- .slide: class="w3b-dark" -->
 <span class="eyebrow">Next week</span>
 

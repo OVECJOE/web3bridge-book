@@ -298,6 +298,39 @@ Visit `/admin/` and log in. You can now add, edit, and delete students with zero
 
 ---
 
+<!-- .slide: class="w3b-violet" -->
+<span class="eyebrow">Your project: LeadScout</span>
+
+## Week 4 piece: the same shape, a different domain
+
+Everything you just built for `Student` applies directly. A `Lead` model is structurally identical.
+
+```python
+# leadscout/models.py
+from django.db import models
+
+class Lead(models.Model):
+    address = models.EmailField(unique=True)
+    domain = models.CharField(max_length=255)
+    source_url = models.URLField()
+    date_found = models.DateTimeField(auto_now_add=True)
+    is_verified = models.BooleanField(null=True)
+
+    def __str__(self):
+        return self.address
+```
+
+--
+
+<!-- .slide: class="w3b-violet" -->
+### Same admin pattern, too
+
+`unique=True` on `address` does at the database level what `__eq__` did in Python at Week 3.
+
+Register `Lead` in the admin exactly the way you registered `Student`, and you already have a working CRUD interface for every lead your crawler finds. No new concept here, just the same pattern applied to different data.
+
+---
+
 <!-- .slide: class="w3b-dark" -->
 <span class="eyebrow">Next week</span>
 
