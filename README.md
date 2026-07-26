@@ -4,16 +4,27 @@ A slide-deck "book" for the 16-week Backend with Python cohort. `index.html` is
 the table of contents. Each chapter link opens `deck.html?week=N`, a reveal.js
 presentation built from the matching file in `weeks/`.
 
-Currently covers Weeks 0 through 10. Weeks 11-17 are listed as upcoming on the
-cover page and will slot in the same way: drop a `weekN.md` into `weeks/`,
-add one entry to the `WEEKS` array in `deck.html`, add one card to `index.html`.
+Currently covers Weeks 0 through 14. Weeks 15-17 (capstone build and demo
+day) are listed as upcoming on the cover page and will slot in the same way:
+drop a `weekN.md` into `weeks/`, add one entry to the `WEEKS` array in
+`deck.html`, add one card to `index.html`.
 
 Each week's deck also carries a running project thread called **LeadScout**
 (an email-discovery and deliverability-verification tool), marked with a
 distinct violet slide background and a "Your project: LeadScout" eyebrow.
 It's optional, separate from the cohort's own graded assignments, and applies
-that week's skills to one consistent build across all 16 weeks. Rename it,
-or drop it, without touching anything else in the deck.
+that week's skills to one consistent build across the cohort. Rename it, or
+drop it, without touching anything else in the deck.
+
+LeadScout reaches feature-complete, as originally scoped (crawling, SMTP
+verification, caching, background jobs, tests, docs, security hardening) by
+the end of Week 13. Week 14 introduces an optional capstone extension,
+**Org Profile**: aggregating public signals about the *organization* behind
+a domain (tech stack, team size, contact structure) into a scored profile.
+It's deliberately scoped to organizations, not individuals, a boundary the
+Week 14 deck itself explains, since the same technique aimed at a person
+instead of a company is the mechanism behind doxxing tooling, not a
+legitimate B2B use case. Worth knowing if you extend this further.
 
 ## Running it locally
 
