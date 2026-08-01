@@ -77,6 +77,20 @@ jobs:
 
 A real Postgres instance, spun up just for the test run, exactly like Week 9's setup. Same test suite from Week 11, running somewhere other than your laptop now.
 
+--
+
+<!-- .slide: class="w3b-dark" -->
+### Secrets in CI, not hardcoded in the workflow file
+
+```yaml
+      - run: pytest
+        env:
+          DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+```
+
+The workflow file itself is committed to Git, visible to anyone with repo access. Real secrets go into GitHub's own **Settings > Secrets** for the repo, referenced here as `${{ secrets.NAME }}`, never typed directly into the YAML. The exact same principle as Week 10's environment variables, applied to CI instead of deployment.
+
 ---
 
 <!-- .slide: class="w3b-light" -->
@@ -85,6 +99,18 @@ A real Postgres instance, spun up just for the test run, exactly like Week 9's s
 ## The workflow is a gate, not a formality
 
 Once this is set up, a pull request with a failing test shows a red X directly on GitHub, before anyone reviews the code by hand. Most teams configure this as a hard requirement: no merge until it's green. That single rule catches an enormous share of "it worked on my machine" bugs before they ship.
+
+--
+
+<!-- .slide: class="w3b-light" -->
+### Checking dependencies for known vulnerabilities
+
+```yaml
+      - run: pip install pip-audit
+      - run: pip-audit
+```
+
+Tests catch bugs in your own code. They say nothing about a known security vulnerability in a package you installed. `pip-audit` checks your dependencies against a public vulnerability database, worth adding as a CI step alongside `pytest`, it catches an entirely different class of problem.
 
 ---
 
@@ -103,6 +129,19 @@ Student.objects.raw(f"SELECT * FROM students_student WHERE name = '{user_input}'
 
 If `user_input` is `' OR '1'='1`, the raw query above returns every row in the table. The ORM version is safe because Django parameterizes the query instead of building a string. The lesson isn't "avoid `.raw()` forever," it's "never build one with an f-string."
 
+--
+
+<!-- .slide: class="w3b-dark" -->
+### The safe way to use `.raw()`, when you actually need it
+
+```python
+Student.objects.raw(
+    "SELECT * FROM students_student WHERE name = %s", [user_input]
+)
+```
+
+`%s` is a placeholder, not string interpolation, the database driver substitutes it safely, treating `user_input` strictly as data, never as part of the SQL structure itself. The same `' OR '1'='1` input here just searches for a student literally named that string, and finds nothing. This is the pattern any raw SQL, in any language, should use.
+
 ---
 
 <!-- .slide: class="w3b-light" -->
@@ -120,6 +159,18 @@ If `user_input` is `' OR '1'='1`, the raw query above returns every row in the t
 
 If `comment.text` contains `<script>steal_cookies()</script>`, the first line renders it as harmless text. The second line executes it in every visitor's browser. `|safe` exists for a reason, trusted, admin-authored content, but it means exactly what it says: you're vouching for this content yourself.
 
+--
+
+<!-- .slide: class="w3b-light" -->
+### XSS in an API response, not just a template
+
+```python
+# A DRF response is JSON, not HTML, so template auto-escaping doesn't apply here
+{"comment": "<script>steal_cookies()</script>"}
+```
+
+This is safe stored as JSON, since JSON isn't executed as HTML by the API itself. The actual risk shifts to *whoever consumes this API*, a frontend that dumps `comment` straight into the page's HTML without escaping it inherits the exact same vulnerability. Auto-escaping is a Django template feature specifically, it's not automatic in every context data eventually ends up in.
+
 ---
 
 <!-- .slide: class="w3b-dark" -->
@@ -127,7 +178,21 @@ If `comment.text` contains `<script>steal_cookies()</script>`, the first line re
 
 ## Why Django asks for a token on form submissions
 
-CSRF tricks a logged-in user's browser into submitting a request they didn't intend, using their existing session. Django's CSRF middleware requires a matching token on state-changing requests, one an attacker's site can't forge. DRF endpoints using token or JWT auth are naturally less exposed to this, since there's no ambient session cookie to hijack, but any endpoint that also supports session auth still needs the protection.
+CSRF tricks a logged-in user's browser into submitting a request they didn't intend, using their existing session. Django's CSRF middleware requires a matching token on state-changing requests, one an attacker's site can't forge.
+
+--
+
+<!-- .slide: class="w3b-dark" -->
+### The mechanism, briefly
+
+```html
+<form method="post">
+  {% csrf_token %}
+  <input type="text" name="name">
+</form>
+```
+
+`{% csrf_token %}` renders a hidden input with a random, session-tied value. Django checks that value matches on submission, an attacker's site, hosted elsewhere, has no way to know or forge it. DRF endpoints using token or JWT auth are naturally less exposed to this specific attack, there's no ambient session cookie to hijack, but any endpoint that also supports session auth still needs the protection.
 
 ---
 
@@ -142,12 +207,27 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.UserRateThrottle"],
     "DEFAULT_THROTTLE_RATES": {"user": "100/hour"},
 }
-
-class LeadViewSet(viewsets.ModelViewSet):
-    throttle_scope = "leads"
 ```
 
 Without this, one script hammering your API in a loop degrades it for everyone else, malicious or just a bug. `100/hour` is a starting point, tune it to your actual usage.
+
+--
+
+<!-- .slide: class="w3b-light" -->
+### Different rates for different endpoints
+
+```python
+# settings.py
+REST_FRAMEWORK = {
+    "DEFAULT_THROTTLE_RATES": {"user": "100/hour", "leads": "20/hour"},
+}
+
+class LeadViewSet(viewsets.ModelViewSet):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "leads"
+```
+
+A generic student-list endpoint and a crawl-triggering endpoint shouldn't share the same limit, one is cheap to serve, the other might kick off real work. `ScopedRateThrottle` with `throttle_scope` lets specific ViewSets opt into their own, tighter rate, instead of one blanket number for the whole API.
 
 ---
 
@@ -226,7 +306,7 @@ Throttling from earlier in this deck protects *your* API from abuse. This protec
 
 ## Implement rate limiting and a security audit
 
-1. GitHub Actions running your test suite on every push, visibly passing
+1. GitHub Actions running your test suite on every push, visibly passing, secrets referenced via `${{ secrets.NAME }}`, never hardcoded
 2. `DEFAULT_THROTTLE_RATES` set and tested: confirm a request past the limit returns 429
 3. Audit checklist: no `.raw()` with string-formatted input, no `|safe` on user content, CSRF protection confirmed on any session-based endpoint
 4. If your project fetches any user-supplied URL: an SSRF check in place before every fetch
@@ -238,10 +318,10 @@ Throttling from earlier in this deck protects *your* API from abuse. This protec
 
 ## What should stick from this week
 
-- CI turns your test suite into a gate other people can trust, not just a command you remember to run.
-- The ORM prevents SQL injection by default. String-formatted raw SQL is where that protection breaks.
-- Auto-escaping prevents XSS by default too. `|safe` is an explicit opt-out, use it deliberately.
-- Rate limiting protects your API from abuse. A crawl delay protects the servers your own tool talks to. Different direction, both necessary.
+- CI turns your test suite into a gate other people can trust. Secrets belong in GitHub's Secrets settings, never in the committed YAML. `pip-audit` catches vulnerable dependencies, a different problem than a failing test.
+- The ORM prevents SQL injection by default. `%s` placeholders, not f-strings, are what keeps raw SQL safe when you genuinely need it.
+- Auto-escaping prevents XSS in templates by default. It doesn't extend automatically to every context, a frontend consuming your API still has to escape output itself.
+- Rate limiting protects your API from abuse, `ScopedRateThrottle` lets sensitive endpoints have tighter limits than the rest. A crawl delay protects the servers your own tool talks to, a different direction entirely.
 - Any tool that fetches a user-supplied URL needs an SSRF check. This isn't optional hardening, it's a known, common attack class.
 
 ---

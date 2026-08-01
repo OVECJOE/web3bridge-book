@@ -74,6 +74,20 @@ class Student(models.Model):
 
 An index speeds up reads at a real cost: it slows down writes slightly, and takes disk space. Index the fields you actually filter or order by often, not every field defensively.
 
+--
+
+<!-- .slide: class="w3b-dark" -->
+### Composite index order matters
+
+```python
+class Meta:
+    indexes = [
+        models.Index(fields=["is_active", "date_enrolled"]),   # good for filtering by BOTH
+    ]
+```
+
+A composite index on `["is_active", "date_enrolled"]` speeds up queries filtering by `is_active` alone, or by both fields together, but does nothing for a query filtering by `date_enrolled` alone. Field order in the index has to roughly match how you actually query, not just which fields are involved.
+
 ---
 
 <!-- .slide: class="w3b-light" -->
@@ -131,6 +145,20 @@ def get_active_student_count():
 Check the cache first. On a miss, compute the real value, store it, then return it. The next call within the hour skips the database entirely.
 
 <div class="w3b-callout warn">A cache with no timeout is a bug waiting to happen: stale data that never refreshes. Always set one.</div>
+
+--
+
+<!-- .slide: class="w3b-light" -->
+### Invalidating a cache on purpose
+
+```python
+def create_student(name, email):
+    student = Student.objects.create(name=name, email=email)
+    cache.delete("active_student_count")   # force a fresh count next read
+    return student
+```
+
+A timeout alone means data can be stale for up to an hour. When you know a change makes a cached value wrong immediately, delete that key explicitly the moment the underlying data changes, rather than waiting for it to expire on its own.
 
 ---
 
@@ -194,6 +222,44 @@ def student_create_view(request):
 ```
 
 `.delay()` is the entire difference. The view returns to the user instantly, the email sends whenever the worker gets to it, seconds later, not blocking the response.
+
+---
+
+<!-- .slide: class="w3b-light" -->
+<span class="eyebrow">03 · Retrying a failed task</span>
+
+## Background jobs fail too. Plan for it, the same as Week 3's requests calls
+
+```python
+@shared_task(bind=True, max_retries=3)
+def send_welcome_email(self, student_id):
+    student = Student.objects.get(pk=student_id)
+    try:
+        send_mail("Welcome!", f"Hi {student.name}", "noreply@campus.dev", [student.email])
+    except Exception as exc:
+        raise self.retry(exc=exc, countdown=60)   # try again in 60 seconds
+```
+
+`bind=True` gives the task access to itself as `self`, needed to call `self.retry()`. A flaky email provider or a temporary network blip shouldn't permanently fail a task, this is the background-task equivalent of the `try/except` you'd wrap around a `requests` call.
+
+---
+
+<!-- .slide: class="w3b-dark" -->
+<span class="eyebrow">03 · Scheduled, recurring tasks</span>
+
+## Not every background job is triggered by a request
+
+```python
+# settings.py
+CELERY_BEAT_SCHEDULE = {
+    "reverify-old-leads": {
+        "task": "leadscout.tasks.reverify_stale_leads",
+        "schedule": 86400.0,   # every 24 hours, in seconds
+    },
+}
+```
+
+`celery beat` is a scheduler, running tasks on a timer instead of waiting for `.delay()` to be called from a view. Useful for anything that should just happen periodically, re-checking leads that haven't been verified recently, a nightly cleanup, a weekly report, without a user's request triggering it.
 
 ---
 
@@ -302,6 +368,25 @@ def get_mx_record(domain, use_cache=True):
 
 The same domain shows up across many leads. Caching its MX record for 24 hours avoids a redundant DNS lookup, and a redundant SMTP handshake against the same catch-all check, for every single one.
 
+--
+
+<!-- .slide: class="w3b-violet" -->
+### Re-verifying leads on a schedule
+
+```python
+@shared_task
+def reverify_stale_leads():
+    from datetime import timedelta
+    from django.utils import timezone
+
+    cutoff = timezone.now() - timedelta(days=30)
+    stale = Lead.objects.filter(is_verified=True, date_found__lt=cutoff)
+    for lead in stale:
+        verify_lead.delay(lead.id)
+```
+
+Paired with the `CELERY_BEAT_SCHEDULE` entry from earlier this deck, this keeps `is_verified` honest over time. A mailbox that was live 30 days ago may not be anymore, a one-time check has a shelf life.
+
 ---
 
 <!-- .slide: class="w3b-light" -->
@@ -312,7 +397,7 @@ The same domain shows up across many leads. Caching its MX record for 24 hours a
 1. Celery and Redis running, worker process confirmed alive
 2. At least one `@shared_task`, called with `.delay()` from a view
 3. The view returns immediately, confirmed by timing the response
-4. At least one value cached with Django's cache framework, with a sensible timeout
+4. At least one value cached with Django's cache framework, with a sensible timeout and an explicit `cache.delete()` somewhere it's invalidated
 5. One query from an earlier week rewritten using an index, with `EXPLAIN ANALYZE` showing the improvement
 
 ---
@@ -322,9 +407,10 @@ The same domain shows up across many leads. Caching its MX record for 24 hours a
 
 ## What should stick from this week
 
-- Measure before optimizing. `EXPLAIN ANALYZE` beats guessing every time.
-- Cache-aside is the whole pattern: check, miss, compute, store, always with a timeout.
-- Celery moves slow work out of the request-response cycle. `.delay()` is the entire API surface you need to start.
+- Measure before optimizing. `EXPLAIN ANALYZE` beats guessing every time. Composite index field order should match how you actually query.
+- Cache-aside is the whole pattern: check, miss, compute, store, always with a timeout, and delete explicitly when you know data just changed.
+- Celery moves slow work out of the request-response cycle. `.delay()` is the entire API surface you need to start, `self.retry()` handles the failures that will happen eventually.
+- `celery beat` runs tasks on a schedule, not just in response to a request, useful for anything recurring.
 - Email verification via `RCPT TO` never sends real mail, but catch-all domains make a single check meaningless without a second, specific test against a fake address.
 
 ---

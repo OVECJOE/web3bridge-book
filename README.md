@@ -5,7 +5,10 @@ the table of contents. Each chapter link opens `deck.html?week=N`, a reveal.js
 presentation built from the matching file in `weeks/`.
 
 The complete cohort: Weeks 0 through 17. Onboarding through capstone
-submission and demo day.
+submission and demo day. 443 slides total, each topic given real depth
+rather than one slide per bullet point, dictionaries, for example, get
+8 slides covering safe access, mutation, iteration, comprehensions,
+nesting, `defaultdict`, and the mutable-default-argument trap, not one.
 
 Each week's deck also carries a running project thread called **LeadScout**
 (an email-discovery and deliverability-verification tool), marked with a

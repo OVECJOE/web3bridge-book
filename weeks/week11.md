@@ -27,7 +27,7 @@ Docker, environment variables, and a live deployment on Render or Railway. Your 
 
 ## Agenda
 
-1. Unit testing with pytest
+1. Unit testing with pytest, fixtures, and parametrized tests
 2. API testing in DRF
 3. Generating OpenAPI and Swagger docs
 4. Saturday: write and publish API docs for your deployed project
@@ -97,6 +97,49 @@ def test_student_str_returns_name():
 ---
 
 <!-- .slide: class="w3b-dark" -->
+<span class="eyebrow">01 · Fixtures</span>
+
+## Reusable setup, without copy-pasting it into every test
+
+```python
+# students/tests/conftest.py
+import pytest
+from students.models import Student
+
+@pytest.fixture
+def sample_student(db):
+    return Student.objects.create(name="Ada", email="ada@example.com")
+
+def test_student_is_active_by_default(sample_student):
+    assert sample_student.is_active is True
+```
+
+A fixture runs automatically when a test names it as a parameter. Define setup once in `conftest.py`, every test in that folder can reuse it, no manual `create()` repeated everywhere.
+
+---
+
+<!-- .slide: class="w3b-light" -->
+<span class="eyebrow">01 · Parametrized tests</span>
+
+## One test function, several cases
+
+```python
+import pytest
+
+@pytest.mark.parametrize("email,expected", [
+    ("ada@example.com", True),
+    ("not-an-email", False),
+    ("missing-at-sign.com", False),
+])
+def test_looks_like_email(email, expected):
+    assert looks_like_email(email) == expected
+```
+
+Without `@pytest.mark.parametrize`, testing three cases means three nearly-identical functions. With it, pytest runs the same test body three times, once per tuple, and reports each case's pass or fail separately. This is exactly the right tool for `looks_like_email()` from Week 1, several inputs, one rule being checked.
+
+---
+
+<!-- .slide: class="w3b-dark" -->
 <span class="eyebrow">02 · Testing DRF endpoints</span>
 
 ## Hitting your API the way a client would
@@ -115,6 +158,23 @@ def test_create_student():
 ```
 
 `APIClient` is a fake HTTP client built for this. No live server needed, it talks to your Django app in-process.
+
+--
+
+<!-- .slide: class="w3b-dark" -->
+### Testing update and delete too
+
+```python
+@pytest.mark.django_db
+def test_update_student(sample_student):
+    client = APIClient()
+    response = client.patch(f"/api/students/{sample_student.pk}/", {"name": "Adaeze"})
+    assert response.status_code == 200
+    sample_student.refresh_from_db()
+    assert sample_student.name == "Adaeze"
+```
+
+`refresh_from_db()` re-fetches the object from the database, since the Python object in memory doesn't update itself just because the API call changed the row. Skipping this is a common false-positive, the test passes even when the update secretly failed, because you're checking the stale in-memory value.
 
 ---
 
@@ -147,6 +207,20 @@ def test_list_works_when_authenticated(django_user_model):
 ```
 
 Two tests, not one. Confirming access is blocked matters as much as confirming it's granted. A permission class with a typo can silently let everyone through.
+
+---
+
+<!-- .slide: class="w3b-light" -->
+<span class="eyebrow">02 · How much to test</span>
+
+## Coverage as a signal, not a target
+
+```bash
+pip install pytest-cov
+pytest --cov=students
+```
+
+Coverage tells you what percentage of your code ran during the test suite, useful for spotting an entire untested file, not something to chase to 100%. A test that asserts nothing meaningful just to inflate the number is worse than no test at all, it adds false confidence.
 
 ---
 
@@ -186,6 +260,25 @@ urlpatterns += [
 
 The schema generates from your serializers and views directly. Change a field, the docs update on the next request. No separate document to forget to update.
 
+--
+
+<!-- .slide: class="w3b-light" -->
+### Making the generated docs actually useful
+
+```python
+class StudentViewSet(viewsets.ModelViewSet):
+    """
+    Manage student records.
+
+    list: Returns all students, paginated.
+    create: Add a new student. Requires staff access.
+    """
+    queryset = Student.objects.all()
+    serializer_class = StudentSerializer
+```
+
+drf-spectacular reads docstrings directly off your ViewSet and turns them into the descriptions shown in Swagger. A bare auto-generated field list is technically documentation, a docstring explaining *why* `create` needs staff access is what actually helps someone using your API for the first time.
+
 ---
 
 <!-- .slide: class="w3b-light" -->
@@ -221,6 +314,24 @@ def test_find_emails_extracts_addresses(mock_get):
 
 `mock_get` stands in for `requests.get`. No real HTTP request happens, and you can reproduce responses that would otherwise be slow or unreliable, like a timeout.
 
+--
+
+<!-- .slide: class="w3b-violet" -->
+### Parametrizing the syntax check from Week 1
+
+```python
+@pytest.mark.parametrize("email,expected", [
+    ("ada@example.com", True),
+    ("no-at-sign.com", False),
+    ("two@at@signs.com", False),
+    ("missing-domain@", False),
+])
+def test_looks_like_email(email, expected):
+    assert looks_like_email(email) == expected
+```
+
+Four cases, one test function. This is exactly the kind of function `looks_like_email()` is, worth revisiting now that you have a tool built specifically for testing several inputs against one rule.
+
 ---
 
 <!-- .slide: class="w3b-light" -->
@@ -229,10 +340,10 @@ def test_find_emails_extracts_addresses(mock_get):
 ## Write and publish API docs for your deployed project
 
 1. At least 5 tests covering models and endpoints, including one auth-rejection test
-2. `pytest` runs clean, all passing, against your Week 9-10 Postgres setup
-3. `drf-spectacular` installed and wired up
-4. `/api/docs/` live and browsable on your deployed URL, not just localhost
-5. Every endpoint has a clear description, not just an auto-generated field list
+2. At least one test using a fixture, and one using `@pytest.mark.parametrize`
+3. `pytest` runs clean, all passing, against your Week 9-10 Postgres setup
+4. `drf-spectacular` installed and wired up, with docstrings on at least 2 ViewSets
+5. `/api/docs/` live and browsable on your deployed URL, not just localhost
 
 ---
 
@@ -242,10 +353,10 @@ def test_find_emails_extracts_addresses(mock_get):
 ## What should stick from this week
 
 - A test is an assertion. pytest just runs a lot of them and tells you which failed.
-- `@pytest.mark.django_db` gives a test a real, disposable database. Forgetting it is the most common first error.
+- `@pytest.mark.django_db` gives a test a real, disposable database. Fixtures remove repeated setup, `@pytest.mark.parametrize` removes repeated test bodies.
 - Test both sides of a permission check: that access is granted correctly, and that it's denied correctly.
 - Mock external calls, HTTP requests, SMTP, anything leaving your process, in tests. Real network calls in a test suite are slow and unreliable by nature.
-- Generated docs stay honest because they're generated from the same code that runs. Hand-written docs drift.
+- Generated docs stay honest because they're generated from the same code that runs. A docstring on a ViewSet is what turns an auto-generated field list into documentation someone can actually use.
 
 ---
 

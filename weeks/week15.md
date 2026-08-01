@@ -50,6 +50,15 @@ Not a finished project. A working skeleton: your models migrated, at least one a
 
 **Thursday:** serializers and ViewSets for your 2-3 core resources. Auth wired in from the start, `IsAuthenticated` as the baseline, not bolted on later.
 
+--
+
+<!-- .slide: class="w3b-dark" -->
+### Applied to the task manager option, concretely
+
+**Tuesday:** `Team`, `Membership`, `Task` models. Migrate. Register all three in admin, add a test team and task by hand to confirm the schema holds real data.
+
+**Thursday:** `TaskSerializer` and `TaskViewSet`, `permission_classes = [IsAuthenticated]`. One endpoint working: `GET /api/tasks/`, tested in Postman with a real token from Week 8's login flow.
+
 ---
 
 <!-- .slide: class="w3b-light" -->
@@ -61,6 +70,37 @@ Not a finished project. A working skeleton: your models migrated, at least one a
 - `.env.example` with variable names but no real values, so a mentor can see what's needed without seeing your secrets
 - Commits from day one, small and often, not one giant commit Friday night
 - A `requirements.txt` that's actually current, regenerated with `pip freeze` as you add packages
+
+--
+
+<!-- .slide: class="w3b-light" -->
+### What `.env.example` actually looks like
+
+```
+DJANGO_SECRET_KEY=
+DJANGO_DEBUG=True
+DB_NAME=
+DB_USER=
+DB_PASSWORD=
+DB_HOST=
+DB_PORT=5432
+```
+
+Every variable name your `settings.py` reads from `os.environ`, values left blank. A mentor, or a teammate, clones the repo, copies this to `.env`, fills in their own values, and runs the project without asking you what's needed. This one file removes an entire category of setup friction.
+
+--
+
+<!-- .slide: class="w3b-dark" -->
+### What a good commit history looks like, concretely
+
+```
+a3f21c9  Add Team and Membership models
+b8e40d1  Wire up TaskSerializer and basic ViewSet
+c92f118  Add IsAuthenticated to TaskViewSet
+d1a5e77  Fix migration conflict from merge
+```
+
+Versus one commit: `e77f2a3  final version`, three days of untracked work, indistinguishable from having built it in one sitting the night before. The first tells a mentor a story. The second tells them nothing, and looks exactly like panic, whether it was or not.
 
 ---
 
@@ -108,6 +148,28 @@ Sprint 1 target: an `Organization` model wrapping your existing `Domain`, a stub
 3. README with a one-paragraph project description
 4. Commit history showing incremental work, not one dump
 
+--
+
+<!-- .slide: class="w3b-dark" -->
+### A minimal README that's already good enough
+
+```
+# Task Manager API
+
+A backend for team task management with role-based
+permissions. Built for Web3Bridge's Backend with
+Python capstone.
+
+## Running locally
+1. Clone the repo
+2. Copy .env.example to .env, fill in values
+3. pip install -r requirements.txt
+4. python manage.py migrate
+5. python manage.py runserver
+```
+
+This is genuinely enough for Week 15. It grows in Week 16, once there's more to document, endpoints, a live URL, test instructions. Don't wait for the project to be finished to start writing it.
+
 ---
 
 <!-- .slide: class="w3b-light" -->
@@ -119,6 +181,7 @@ Sprint 1 target: an `Organization` model wrapping your existing `Domain`, a stub
 - Auth from day one costs almost nothing now and a painful retrofit later.
 - Write down feature ideas that aren't in your Week 14 proposal. Don't build them yet.
 - A stuck hour is a good time to ask a mentor, not a failure to push through alone.
+- A minimal README today beats a perfect one you keep postponing until the project "feels done enough."
 
 ---
 

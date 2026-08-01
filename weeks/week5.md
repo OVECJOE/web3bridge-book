@@ -84,9 +84,37 @@ Student.objects.filter(is_active=True).count()
 
 `.get()` raises `DoesNotExist` if nothing matches, and `MultipleObjectsReturned` if more than one does. Use `.filter().first()` when "zero or one" is a normal outcome, not an error.
 
----
+--
+
+<!-- .slide: class="w3b-dark" -->
+### Bulk updates, deletes, and existence checks
+
+```python
+Student.objects.filter(is_active=False).delete()             # deletes every match
+Student.objects.filter(year="1").update(is_active=True)        # updates every match, no loop
+Student.objects.filter(email="ada@example.com").exists()         # True/False, no data fetched
+```
+
+`.update()` on a QuerySet changes every matching row in one SQL statement, dramatically faster than looping and calling `.save()` on each object individually. `.exists()` is cheaper than `.count() > 0` or fetching the object, it asks the database a yes/no question instead of returning data.
+
+--
 
 <!-- .slide: class="w3b-light" -->
+### `.values()` and `.values_list()`
+
+```python
+Student.objects.values("name", "email")
+# [{'name': 'Ada', 'email': 'ada@example.com'}, ...], dicts, not model instances
+
+Student.objects.values_list("email", flat=True)
+# ['ada@example.com', 'tunde@example.com', ...], a flat list
+```
+
+When you only need specific fields, not full model instances, `.values()` and `.values_list()` skip building Python objects for data you'd immediately discard anyway. `flat=True` only works when you're asking for exactly one field.
+
+---
+
+<!-- .slide: class="w3b-dark" -->
 <span class="eyebrow">01 · Field lookups</span>
 
 ## Filtering by more than exact match
@@ -100,9 +128,23 @@ Student.objects.exclude(is_active=False)
 
 The double underscore is a lookup, not a typo. `field__lookup=value`. `icontains`, `gte`, `lte`, `startswith`, and `endswith` cover most of what you'll need this cohort.
 
----
+--
 
 <!-- .slide: class="w3b-dark" -->
+### More lookups worth knowing
+
+```python
+Student.objects.filter(year__in=["1", "2"])            # matches either value
+Student.objects.filter(date_enrolled__range=("2024-01-01", "2024-12-31"))
+Student.objects.filter(photo__isnull=True)                # explicit null check
+Student.objects.filter(name__iexact="ada")                  # case-insensitive exact match
+```
+
+`__in` beats chaining several `Q(field=x) | Q(field=y)` calls for the same field. `__isnull=True` is the correct way to check for `NULL`, not `field=None`, which doesn't translate to SQL the way you'd expect.
+
+---
+
+<!-- .slide: class="w3b-light" -->
 <span class="eyebrow">01 · Chaining and ordering</span>
 
 ## QuerySets are lazy, and that's the point
@@ -118,9 +160,20 @@ students = (
 
 Nothing hits the database until you actually use the result, like looping over it or calling `list()`. Chain filters freely, Django builds one SQL query from the whole chain.
 
----
+--
 
 <!-- .slide: class="w3b-light" -->
+### `.distinct()` and why duplicates sneak in
+
+```python
+Student.objects.filter(courses__title__icontains="python").distinct()
+```
+
+Filtering across a many-to-many relationship (Week 9 covers these properly) can return the same student once per matching course, three Python courses means the same student appears three times. `.distinct()` removes the duplicates. You won't need this every query, but the first time results look "duplicated" for no obvious reason, this is usually why.
+
+---
+
+<!-- .slide: class="w3b-dark" -->
 <span class="eyebrow">01 · Q objects</span>
 
 ## When AND isn't enough
@@ -134,6 +187,21 @@ Student.objects.filter(
 ```
 
 Chaining `.filter()` calls always means AND. For OR logic, or anything more complex, `Q` objects are the tool. You'll reach for this the first time a search box needs to check two fields at once.
+
+--
+
+<!-- .slide: class="w3b-dark" -->
+### Combining and negating Q objects
+
+```python
+Student.objects.filter(
+    Q(is_active=True) & (Q(year="1") | Q(year="2"))
+)
+
+Student.objects.filter(~Q(email__endswith="@test.com"))   # NOT, negation
+```
+
+`Q` objects combine with `&`, `|`, and `~` the same way booleans do, and parentheses control precedence exactly like in ordinary Python expressions. `~Q(...)` is the `Q`-object equivalent of `.exclude()`, useful specifically when the negation needs to live inside a larger combined expression.
 
 ---
 
@@ -154,6 +222,24 @@ class StudentForm(forms.ModelForm):
 ```
 
 A `ModelForm` builds form fields directly from your model. Change the model, the form mostly keeps up on its own.
+
+--
+
+<!-- .slide: class="w3b-dark" -->
+### Customizing widgets and labels
+
+```python
+class StudentForm(forms.ModelForm):
+    class Meta:
+        model = Student
+        fields = ["name", "email", "bio"]
+        widgets = {
+            "bio": forms.Textarea(attrs={"rows": 4, "placeholder": "Short bio..."}),
+        }
+        labels = {"name": "Full Name"}
+```
+
+A `ModelForm` picks a sensible default widget per field type, `CharField` gets a text input, `TextField` gets a small textarea. Override either when the default doesn't fit, a bio deserves more than one visible row.
 
 ---
 
@@ -198,6 +284,28 @@ class StudentForm(forms.ModelForm):
 
 `clean_<fieldname>` runs automatically during `is_valid()`. This is where business rules live, not in the view, and not in the template.
 
+--
+
+<!-- .slide: class="w3b-light" -->
+### Whole-form validation with `clean()`
+
+```python
+class EnrollmentForm(forms.ModelForm):
+    class Meta:
+        model = Enrollment
+        fields = ["student", "course", "start_date", "end_date"]
+
+    def clean(self):
+        cleaned_data = super().clean()
+        start = cleaned_data.get("start_date")
+        end = cleaned_data.get("end_date")
+        if start and end and start > end:
+            raise forms.ValidationError("Start date must be before end date.")
+        return cleaned_data
+```
+
+`clean_<field>` validates one field in isolation. Plain `clean()` runs after all the individual `clean_<field>` methods and is for rules that compare *multiple* fields against each other, exactly what a single-field method can't do.
+
 ---
 
 <!-- .slide: class="w3b-light" -->
@@ -238,6 +346,26 @@ class Student(models.Model):
 
 Media is user-generated: profile photos, uploaded documents. Different from static files, and handled with different settings. Confusing the two is a common deployment bug later in the cohort.
 
+--
+
+<!-- .slide: class="w3b-dark" -->
+### Serving media files locally
+
+```python
+# campus_backend/urls.py
+from django.conf import settings
+from django.conf.urls.static import static
+
+urlpatterns = [
+    # ... your existing patterns
+]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+```
+
+Django doesn't serve uploaded files automatically, this snippet is needed in development, only while `DEBUG=True`. Production deployment (Week 10) handles media differently, this specific setup is purely a local convenience.
+
 ---
 
 <!-- .slide: class="w3b-light" -->
@@ -258,10 +386,10 @@ Media is user-generated: profile photos, uploaded documents. Different from stat
 
 ## What should stick from this week
 
-- QuerySets are lazy. Chain filters freely, only the final evaluation hits the database.
-- `Q` objects handle OR logic that chained `.filter()` calls can't.
-- `ModelForm` builds fields from your model. `clean_<field>` is where custom rules live.
-- Static files ship with your code. Media files come from users. Different settings, different purpose.
+- QuerySets are lazy. Chain filters freely, only the final evaluation hits the database. `.update()` and `.delete()` act on every match in one query, no loop needed.
+- `Q` objects handle OR logic and negation that chained `.filter()` calls can't express.
+- `ModelForm` builds fields from your model. `clean_<field>` validates one field, plain `clean()` validates across several.
+- Static files ship with your code. Media files come from users. Different settings, different purpose, and media needs an explicit URL pattern in development.
 - The eviction test rewards visible progress and honest commit history over a rushed, undocumented finish.
 
 ---
@@ -283,6 +411,21 @@ Lead.objects.filter(Q(address__icontains="ada") | Q(source_url__icontains="ada")
 ```
 
 <div class="w3b-callout">The Eviction Test this week is solo and graded. LeadScout is neither. Don't let one eat time from the other this week.</div>
+
+--
+
+<!-- .slide: class="w3b-violet" -->
+### A bulk operation LeadScout actually needs
+
+```python
+# Mark every lead from a domain as unverified, e.g. after a bounce report
+Lead.objects.filter(domain="oldcompany.com").update(is_verified=False)
+
+# Quick health check before running a fresh crawl
+Lead.objects.filter(domain="example.com").exists()
+```
+
+`.update()` here does in one query what would otherwise mean fetching every lead, looping in Python, and saving each one individually, a real performance difference once a domain has hundreds of leads.
 
 ---
 

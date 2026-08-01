@@ -29,8 +29,9 @@ API versioning, nested serializers, computed fields, and custom exception handli
 
 1. Token-based and JWT authentication
 2. Permissions and role-based access control
-3. Securing endpoints and data
-4. Saturday: add auth to your API project, tested in Postman
+3. Object-level permissions, the check most beginners skip
+4. Securing endpoints and data
+5. Saturday: add auth to your API project, tested in Postman
 
 ---
 
@@ -44,6 +45,13 @@ API versioning, nested serializers, computed fields, and custom exception handli
 **Authorization:** given who you are, what are you allowed to do? A logged-in user isn't automatically allowed to delete anyone's data.
 
 Conflating these two is where most beginner security bugs come from: checking "is this person logged in" when the real question was "is this person allowed to touch *this specific* record."
+
+--
+
+<!-- .slide: class="w3b-light" -->
+### Sessions vs. tokens, briefly
+
+Django's built-in login (what powers the admin panel you've used since Week 4) uses session cookies, the server remembers who you are between requests. JWT, this week's focus, is stateless, the token itself carries the proof, the server checks nothing but the signature. APIs consumed by mobile apps or separate frontends almost always use tokens, cookies don't travel well outside a browser.
 
 ---
 
@@ -86,7 +94,6 @@ urlpatterns += [
 
 Two endpoints, both provided by the library. One issues tokens on login, the other exchanges a refresh token for a new access token.
 
-
 ---
 
 <!-- .slide: class="w3b-light" -->
@@ -108,6 +115,24 @@ Authorization: Bearer eyJhbGciOi...
 ```
 
 The access token is short-lived on purpose, usually minutes to hours. The refresh token gets a new access token without asking for the password again. Losing the access token to a leak matters far less if it expires in 15 minutes.
+
+--
+
+<!-- .slide: class="w3b-dark" -->
+### Configuring token lifetimes
+
+```python
+# settings.py
+from datetime import timedelta
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+    "ROTATE_REFRESH_TOKENS": True,
+}
+```
+
+The default lifetimes are reasonable, but worth knowing they're configurable, not fixed. `ROTATE_REFRESH_TOKENS` issues a new refresh token every time one is used, one more layer against a stolen refresh token being reused indefinitely.
 
 ---
 
@@ -133,6 +158,22 @@ REST_FRAMEWORK = {
 ```
 
 `IsAuthenticated` is the baseline: no token, no access, full stop. Everything more specific builds on top of this.
+
+--
+
+<!-- .slide: class="w3b-dark" -->
+### The built-in permission classes
+
+```python
+from rest_framework.permissions import (
+    AllowAny,                  # no restriction at all
+    IsAuthenticated,             # must be logged in
+    IsAuthenticatedOrReadOnly,     # anyone can GET, only logged-in users can write
+    IsAdminUser,                    # must have is_staff=True
+)
+```
+
+`IsAuthenticatedOrReadOnly` is the one worth remembering specifically, it's the exact shape of "public to browse, restricted to edit" that a huge share of real APIs actually need, without writing a custom permission class for it.
 
 ---
 
@@ -173,6 +214,23 @@ class IsOwnerOrReadOnly(BasePermission):
 
 `has_permission` checks "can this user hit this endpoint at all." `has_object_permission` checks "can this user touch *this specific row*." Skipping the second one is how User A ends up able to delete User B's data through an API that "has permissions" but checks the wrong thing.
 
+--
+
+<!-- .slide: class="w3b-light" -->
+### The gotcha: `has_object_permission` doesn't run on list
+
+`has_object_permission` only fires for actions involving one specific object, retrieve, update, delete. It never runs for `list`, there's no single object yet to check it against. If a list endpoint needs to show only a user's own records, that filtering happens in the queryset itself, not in a permission class:
+
+```python
+class TaskViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsOwnerOrReadOnly]
+
+    def get_queryset(self):
+        return Task.objects.filter(owner=self.request.user)
+```
+
+Two separate mechanisms, doing two separate jobs. Permission classes gate individual actions, `get_queryset()` scopes what "all" even means for this user.
+
 ---
 
 <!-- .slide: class="w3b-violet" -->
@@ -211,10 +269,10 @@ Read access could reasonably stay open to any team member. Write access, trigger
 
 ## What should stick from this week
 
-- Authentication proves identity. Authorization decides what that identity can do. Different questions.
-- JWT access tokens are short-lived by design. Refresh tokens exist so that's not annoying.
-- `DEFAULT_PERMISSION_CLASSES` sets a baseline. Override per-view when a specific rule applies.
-- `has_object_permission` is not optional if "users can only touch their own data" is a real requirement. `has_permission` alone doesn't check that.
+- Authentication proves identity. Authorization decides what that identity can do. Sessions are stateful, tokens are stateless, most APIs consumed outside a browser use tokens.
+- JWT access tokens are short-lived by design. Refresh tokens exist so that's not annoying, and both lifetimes are configurable.
+- `IsAuthenticatedOrReadOnly` covers "public to browse, restricted to edit" without a custom class.
+- `has_object_permission` is not optional if "users can only touch their own data" is a real requirement, but it never runs on `list`. Scope list results in `get_queryset()` instead.
 
 ---
 

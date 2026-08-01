@@ -12,7 +12,7 @@
       Python's own brand yellow given this is a Python cohort.
     - Signal-green success accent -> used sparingly for "shipped/done" states,
       common in terminal/dev-tool contexts this cohort lives in.
-  If real brand assets surface, swap the variables below — nothing else needs to change.
+  If real brand assets surface, swap the variables below. Nothing else needs to change.
 */
 
 :root {
@@ -100,7 +100,7 @@
 /* ...except inside a card, which is always dark regardless of slide background */
 .reveal section.w3b-light .w3b-card code { color: var(--w3b-amber); }
 
-/* Tables — base theme defaults are far too large without this */
+/* Tables: base theme defaults are far too large without this */
 .reveal table {
   width: 100%;
   border-collapse: collapse;

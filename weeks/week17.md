@@ -70,6 +70,24 @@ Polish and extra features are real, but they're a tiebreaker, not the main event
 3. **One technical decision** (1 minute): something you chose deliberately and why, a schema choice, an auth approach, a tradeoff you made
 4. **What you'd do next** (30 seconds): honest, not a sales pitch
 
+--
+
+<!-- .slide: class="w3b-light" -->
+### What a strong 30-second problem statement sounds like
+
+"Teams coordinating tasks over Slack lose track of who owns what. This API gives them roles and assignment, so a manager can see exactly what's pending per person, with permissions that stop a viewer from marking someone else's task complete."
+
+Specific, names a real user, states the actual problem in one breath. Compare that to "this is a task management API with CRUD operations," which is technically true and tells a mentor nothing about why it exists.
+
+--
+
+<!-- .slide: class="w3b-dark" -->
+### What a strong technical-decision answer sounds like
+
+"I used `select_for_update()` on the ticket row during booking, so two simultaneous requests for the last ticket can't both succeed. The tradeoff is it locks that row briefly under load, but for this scale, correctness mattered more than raw throughput."
+
+Names the specific tool, the specific problem it solves, and the tradeoff accepted knowingly. This is a much stronger answer than "I used Django's ORM," which is true of every project in the room and demonstrates nothing.
+
 ---
 
 <!-- .slide: class="w3b-dark" -->
@@ -92,6 +110,17 @@ Polish and extra features are real, but they're a tiebreaker, not the main event
 
 "What happens if two requests hit this at the same time" or "why this field, not that one" aren't attacks, they're how a mentor checks whether you understand your own project or just followed steps. "I didn't handle that, here's what I'd do" is a completely fine answer. Guessing confidently and being wrong is worse than an honest "I'm not sure."
 
+--
+
+<!-- .slide: class="w3b-dark" -->
+### A sample exchange, worth rehearsing the shape of
+
+**Mentor:** "What stops someone from marking another team's task as complete?"
+
+**Strong answer:** "The ViewSet's `get_queryset()` filters to tasks belonging to the requester's team, so another team's task never even appears as an option, it's not just a permission check, it's not in the result set at all."
+
+**Weak answer:** "I think there's a permission for that, let me check." Said live, mid-demo, without having actually verified it beforehand. The strong answer took the same amount of prep time as reading this slide once, the night before.
+
 ---
 
 <!-- .slide: class="w3b-violet" -->
@@ -109,6 +138,16 @@ Worth naming directly in your demo, not glossing over: why this stays scoped to 
 ## What happens next
 
 Your GitHub repo doesn't stop mattering after today, it's the first thing a hiring manager checks. Keep the live deployment running if you can, a dead demo link months later undercuts the whole thing. Web3Bridge alumni have gone on to Consensys, Polygon, Nethermind, and similar teams. This project, live and documented, is the concrete proof-of-work that conversation starts from.
+
+--
+
+<!-- .slide: class="w3b-dark" -->
+### Concretely, this week or next
+
+- Pin the repo on your GitHub profile, it shouldn't be buried under old coursework
+- Add the live URL and a one-line description to your LinkedIn or portfolio site
+- Keep committing to it occasionally, even small fixes, a repo with a single burst of activity three weeks ago reads differently than one that's still alive
+- If you extended LeadScout: the crawler, verification, and now profiling logic are a genuinely differentiated portfolio piece, most bootcamp projects don't touch background jobs, SMTP, or SSRF hardening at all
 
 ---
 

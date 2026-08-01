@@ -65,6 +65,27 @@ Deploy this week's version today, whatever state it's in, rather than waiting un
 
 Prioritize tests for: anything involving money or state changes, every auth-protected endpoint (both the allowed and denied case, like Week 11), and anything you've personally broken once already while building it. That last category matters more than it sounds, a bug you already hit once is a bug worth guarding against permanently.
 
+--
+
+<!-- .slide: class="w3b-light" -->
+### Applied to the event booking option, concretely
+
+The highest-value test in that project isn't "can I create an event," it's "can two simultaneous requests both book the last ticket." That's the actual risk identified back in Week 14. A test suite with 20 passing tests that never exercises this one real risk is weaker than 5 tests that do, coverage percentage alone doesn't tell you this.
+
+---
+
+<!-- .slide: class="w3b-dark" -->
+<span class="eyebrow">02 · The security checklist, applied to your own project</span>
+
+## Walking through Week 13's list, for real this time
+
+- Any `.raw()` calls? Confirm they use `%s` placeholders, not an f-string.
+- Any template using `|safe`? Confirm the content is genuinely trusted, not user-submitted.
+- Any endpoint that fetches a user-supplied URL? Confirm an SSRF check runs first.
+- Rate limits set on anything that triggers real work, not just the default.
+
+This isn't a new topic, it's Week 13's checklist, run against code that's actually yours instead of the shared class example. Doing it for real, once, matters more than having read it in Week 13.
+
 ---
 
 <!-- .slide: class="w3b-dark" -->
@@ -110,6 +131,43 @@ Sprint 2 target: replace the hardcoded `fingerprint_stack()` stub with real sign
 3. `/api/docs/` live and accurate
 4. At least one item from the security checklist genuinely verified, not assumed
 
+--
+
+<!-- .slide: class="w3b-dark" -->
+### What the README should look like by now
+
+```
+# Task Manager API
+
+A backend for team task management with role-based permissions.
+
+## Live URL
+https://task-manager-api.onrender.com/api/docs/
+
+## Running locally
+1. Clone the repo, copy .env.example to .env
+2. pip install -r requirements.txt
+3. python manage.py migrate
+4. python manage.py runserver
+```
+
+--
+
+<!-- .slide: class="w3b-dark" -->
+### Tests and endpoints, added this week
+
+```
+## Running tests
+pytest
+
+## Key endpoints
+POST /api/v1/teams/          Create a team
+GET  /api/v1/tasks/          List tasks (auth required)
+PATCH /api/v1/tasks/{id}/    Update a task
+```
+
+Compare this to Week 15's version, a live URL, a test command, and real endpoints have replaced placeholders. This is what "documentation grows with the project" actually looks like in practice, not a rewrite, an addition.
+
 ---
 
 <!-- .slide: class="w3b-light" -->
@@ -118,7 +176,8 @@ Sprint 2 target: replace the hardcoded `fingerprint_stack()` stub with real sign
 ## What should stick from this week
 
 - Deploy early this week, not at the end. Cheap problems found now, expensive ones found Thursday of Week 17.
-- Test what's risky and what's already broken once. Not everything needs a test.
+- Test what's risky and what's already broken once, specifically the one scenario Week 14 flagged as the interesting engineering problem in your project.
+- Run Week 13's security checklist against your own code for real, not just recall having read it.
 - No new features this week. Finish, test, document, and harden what exists.
 - "Works locally" isn't a finished project. Live is the bar now.
 

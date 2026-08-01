@@ -48,6 +48,19 @@ Weeks 15 through 17 is build, mentor sprints, and a demo. Realistically, that's 
 
 Users, teams, tasks, and role-based access, who can assign, who can complete, who can only view. This is Week 8's permission classes as the entire spine of a project. Straightforward scope, genuinely useful to have in a portfolio, the kind of thing a hiring manager immediately understands.
 
+--
+
+<!-- .slide: class="w3b-dark" -->
+### Core models, a starting point
+
+```
+Team (name)
+Membership (team, user, role)   # role: owner / member / viewer
+Task (team, title, assignee, status, due_date)
+```
+
+Three models, one many-to-many relationship (`Membership`, exactly Week 9's `through=` pattern) done as its own model because role needs somewhere to live. Small enough to build well in three weeks, real enough to demo convincingly.
+
 ---
 
 <!-- .slide: class="w3b-light" -->
@@ -57,6 +70,19 @@ Users, teams, tasks, and role-based access, who can assign, who can complete, wh
 
 Events, ticket types, bookings, and a payment step you simulate rather than integrate with a real processor. The interesting engineering problem here is concurrency: two people trying to book the last ticket at the same time. That's a real distributed-systems question in miniature.
 
+--
+
+<!-- .slide: class="w3b-light" -->
+### Core models, a starting point
+
+```
+Event (title, venue, starts_at)
+TicketType (event, name, price, quantity_available)
+Booking (ticket_type, user, quantity, status)   # status: pending / confirmed / cancelled
+```
+
+The concurrency problem lives specifically in `Booking` creation: two requests both reading `quantity_available` as 1, both deciding to proceed. Worth researching `select_for_update()` while scoping this option, it's the actual tool for this exact race condition.
+
 ---
 
 <!-- .slide: class="w3b-dark" -->
@@ -65,6 +91,19 @@ Events, ticket types, bookings, and a payment step you simulate rather than inte
 ## E-learning backend
 
 Courses, lessons, and progress tracking per student. The interesting problem is the data model: a student's progress through a course is more like a state machine than a simple flag, and modeling that cleanly is harder than it first looks.
+
+--
+
+<!-- .slide: class="w3b-dark" -->
+### Core models, a starting point
+
+```
+Course (title, description)
+Lesson (course, title, order)
+Progress (student, lesson, status, completed_at)   # status: not_started / in_progress / done
+```
+
+`order` on `Lesson` matters more than it looks, it's what lets you answer "what's the next lesson" without hardcoding a sequence. `Progress` as its own model, not a field on `Lesson`, is what makes per-student tracking possible at all.
 
 ---
 
@@ -125,6 +164,18 @@ def estimate_confidence(signals_found, signals_expected=5):
 
 This is a genuinely simplified starting point, not a finished answer. Whoever picks this capstone will need to think harder than this slide does about how disagreeing signals should actually be weighed.
 
+--
+
+<!-- .slide: class="w3b-dark" -->
+### Core models, a starting point
+
+```
+Organization (domain, name, confidence_score)
+Signal (organization, signal_type, value, weight)   # e.g. "tech_stack", "Django", 0.8
+```
+
+Storing each signal as its own row, rather than a handful of fixed fields on `Organization`, is deliberate, it's what lets `estimate_confidence()` actually weigh disagreeing evidence instead of just overwriting one field with the latest guess.
+
 ---
 
 <!-- .slide: class="w3b-light" -->
@@ -133,6 +184,22 @@ This is a genuinely simplified starting point, not a finished answer. Whoever pi
 ## Before writing a single model
 
 Whatever you pick, draw the entities and relationships first, on paper or a whiteboard tool, before opening `models.py`. Which fields belong on which model. Which relationships are one-to-many versus many-to-many. Getting this wrong in Week 15 costs you a migration headache in Week 16. Getting it wrong on paper costs you five minutes.
+
+--
+
+<!-- .slide: class="w3b-light" -->
+### Reading a simple ERD
+
+```
+Team ──1───────N── Task
+ │
+ 1
+ │
+ N
+Membership ──N───1── User
+```
+
+`1` and `N` on each end of a line describe the relationship: one `Team` has many `Task`s, one `Team` has many `Membership`s, each pointing to one `User`. This is exactly what a `ForeignKey` becomes in code, `Task.team = models.ForeignKey(Team, ...)` is the `N` side pointing back to the `1`. A tool like dbdiagram.io draws this for you from a short text description, worth using instead of a free-hand sketch once you have more than 3 models.
 
 ---
 
@@ -150,6 +217,13 @@ Avoid: POST /api/cancel_booking/    (verb-shaped, not resource-shaped)
 ```
 
 Design around nouns, your models, with HTTP methods carrying the verbs. This is the same convention every DRF ViewSet you've built since Week 6 already follows. Keep following it deliberately, not by accident.
+
+--
+
+<!-- .slide: class="w3b-dark" -->
+### Don't forget what Weeks 6-13 already gave you
+
+Every endpoint you plan should already assume: versioned under `/api/v1/` (Week 7), paginated and filterable by default (Week 6), behind a permission class appropriate to who should access it (Week 8), and rate-limited if it triggers real work (Week 13). None of this is new to plan, it's the same checklist applied to a new set of models. Proposals that skip straight to "here's my model list" and forget these are the ones that need the most rework once building starts.
 
 ---
 
@@ -181,9 +255,9 @@ Design around nouns, your models, with HTTP methods carrying the verbs. This is 
 
 ## What should stick from this week
 
-- Scope for three weeks, not for the version of this you'd build if you had six months.
-- An ERD on paper first. A model file is not the place to think through relationships for the first time.
-- Design endpoints around resources. The verb belongs in the HTTP method, not the URL.
+- Scope for three weeks, not for the version of this you'd build if you had six months. 3 to 5 models, a working auth system, and a handful of well-tested endpoints is the realistic target.
+- An ERD on paper first, `1` and `N` notation maps directly onto `ForeignKey`. A model file is not the place to think through relationships for the first time.
+- Design endpoints around resources. The verb belongs in the HTTP method, not the URL, and versioning, pagination, and permissions should already be assumed, not an afterthought.
 - If you're doing LeadScout's org-profile extension: the interesting engineering problem is confidence scoring across weak signals, not just adding more signals.
 
 ---

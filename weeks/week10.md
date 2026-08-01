@@ -28,7 +28,8 @@ Postgres running locally via Docker, foreign keys, constraints, and query optimi
 1. Dockerizing a Django app
 2. Environment variables and settings management
 3. Deploying to Render or Railway with Postgres
-4. Saturday: deploy your API project to a live URL
+4. Debugging a failed first deploy
+5. Saturday: deploy your API project to a live URL
 
 ---
 
@@ -61,6 +62,22 @@ CMD ["gunicorn", "campus_backend.wsgi:application", "--bind", "0.0.0.0:8000"]
 
 `gunicorn`, not `manage.py runserver`. The dev server is single-threaded, not meant for production traffic. Add `gunicorn` to `requirements.txt` first.
 
+--
+
+<!-- .slide: class="w3b-dark" -->
+### `.dockerignore`
+
+```
+# .dockerignore
+.venv/
+__pycache__/
+*.pyc
+.env
+.git/
+```
+
+The same idea as `.gitignore`, applied to what gets copied into the image. `COPY . .` on the previous slide would otherwise drag your entire `.venv` folder, and possibly a `.env` file with real secrets in it, into the built image. Smaller image, and one less way to accidentally ship a secret.
+
 ---
 
 <!-- .slide: class="w3b-light" -->
@@ -88,7 +105,16 @@ import os
 
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 DEBUG = os.environ.get("DJANGO_DEBUG", "False") == "True"
+```
 
+---
+
+<!-- .slide: class="w3b-dark" -->
+<span class="eyebrow">02 · Environment variables, continued</span>
+
+## The database connection, too
+
+```python
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
@@ -101,14 +127,7 @@ DATABASES = {
 }
 ```
 
----
-
-<!-- .slide: class="w3b-dark" -->
-<span class="eyebrow">02 · Environment variables, continued</span>
-
-## If it's hardcoded right now, this is the fix
-
-<div class="w3b-callout warn">If your database password is sitting in `settings.py` as a plain string, that's the fix. It goes in an environment variable, set on the hosting platform, never committed to Git.</div>
+<div class="w3b-callout warn">If your database password is sitting in `settings.py` as a plain string right now, this is the fix. It goes in an environment variable, never committed to Git.</div>
 
 ---
 
@@ -136,6 +155,18 @@ DB_NAME=campus_backend
 
 Add `.env` to `.gitignore` before your first commit with this in place, not after.
 
+--
+
+<!-- .slide: class="w3b-dark" -->
+### `os.environ[]` vs. `os.environ.get()`
+
+```python
+SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]           # crashes loudly if missing
+DEBUG = os.environ.get("DJANGO_DEBUG", "False")          # falls back to a default
+```
+
+Use `[]` for anything the app genuinely cannot run without, a missing `SECRET_KEY` should crash immediately and obviously, not fail mysteriously later. Use `.get()` with a sensible default for anything optional. Choosing the wrong one either hides a real misconfiguration or makes a trivial setting mandatory for no reason.
+
 ---
 
 <!-- .slide: class="w3b-dark" -->
@@ -154,13 +185,59 @@ Railway follows the same shape: connect the repo, add a Postgres plugin, set env
 ---
 
 <!-- .slide: class="w3b-light" -->
-<span class="eyebrow">03 · After the first deploy</span>
+<span class="eyebrow">03 · Migrations after deploy</span>
 
-## Things that catch people the first time
+## They don't run automatically
 
-- Migrations don't run automatically. Run `python manage.py migrate` as a one-off command from the platform's dashboard, or wire it into your Dockerfile's startup.
-- `ALLOWED_HOSTS` in `settings.py` needs your Render domain added, or Django will reject every request with a 400.
-- Static files need `collectstatic` run as part of the build, already in the Dockerfile from earlier in this deck. Confirm it actually ran by checking the build log.
+```bash
+# Run as a one-off command from Render's dashboard, or SSH into the service
+python manage.py migrate
+```
+
+Your Dockerfile builds the image and starts `gunicorn`, it doesn't touch the database on its own. The first deploy will boot successfully and then 500 on every request that touches a model, because the tables don't exist yet. Running `migrate` once, manually, against the live database is a normal part of a first deploy, not a sign something's broken.
+
+---
+
+<!-- .slide: class="w3b-dark" -->
+<span class="eyebrow">03 · `ALLOWED_HOSTS`</span>
+
+## Django rejecting your own live site
+
+```python
+# settings.py
+ALLOWED_HOSTS = [
+    "campus-backend.onrender.com",
+    "localhost",
+    "127.0.0.1",
+]
+```
+
+Django refuses every request with a 400 if the host header doesn't match this list, a deliberate security check against a class of attack called host header injection. Forgetting to add your Render domain here is the single most common "why does my live site show a 400" question in Week 10.
+
+---
+
+<!-- .slide: class="w3b-light" -->
+<span class="eyebrow">03 · Static files, confirmed</span>
+
+## Trust the build log, not assumption
+
+```
+==> Running 'python manage.py collectstatic --noinput'
+132 static files copied to '/app/staticfiles'.
+```
+
+`collectstatic`, already in your Dockerfile, gathers every static file into one folder Django (or a dedicated static file server) can serve in production. Check the build log for this exact line after every deploy, an empty or missing static folder is a silent failure, your site loads, just with no CSS.
+
+---
+
+<!-- .slide: class="w3b-dark" -->
+<span class="eyebrow">04 · When a deploy fails</span>
+
+## Reading the logs, not guessing
+
+Render's dashboard shows build logs and runtime logs separately. A build failure means something went wrong installing dependencies or running `collectstatic`, read from the top, the first error is usually the real one. A runtime failure, the build succeeded but the site 500s, means checking the runtime logs instead, which show the actual Django traceback exactly like a local error would.
+
+<div class="w3b-callout">Guessing what broke wastes more time than reading fifteen seconds of the actual log. This is true at every stage of this cohort, doubly true once you can't just look at your own terminal.</div>
 
 ---
 
@@ -195,10 +272,10 @@ For this week, deploy the read side: the `/api/leads/` and `/api/domains/` endpo
 
 ## What should stick from this week
 
-- Docker packages your app so "works on my machine" stops being a meaningful excuse.
+- Docker packages your app so "works on my machine" stops being a meaningful excuse. `.dockerignore` keeps secrets and bloat out of the image.
 - `gunicorn`, never `runserver`, for anything that isn't your own laptop.
 - Secrets live in environment variables, checked in nowhere, not even in a `.env` file that accidentally gets committed.
-- Migrations, `ALLOWED_HOSTS`, and static files are the three things that catch almost everyone on their first deploy. Check all three before assuming something's broken.
+- Migrations, `ALLOWED_HOSTS`, and static files are the three things that catch almost everyone on their first deploy. Check all three before assuming something's broken, then read the actual logs.
 
 ---
 

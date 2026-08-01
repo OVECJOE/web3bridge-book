@@ -27,7 +27,7 @@ JWT authentication, permission classes, and object-level permissions. Your API s
 
 1. Installing and connecting to Postgres, locally and via Docker
 2. Relationships: foreign keys, many-to-many, and constraints
-3. Writing efficient queries
+3. Aggregation and writing efficient queries
 4. Saturday: migrate your API project from SQLite to Postgres
 
 ---
@@ -114,6 +114,20 @@ class Enrollment(models.Model):
 
 `on_delete=models.CASCADE` means deleting a student deletes their enrollments too. `on_delete=models.PROTECT` would refuse the delete instead. This choice is a real design decision, not boilerplate, think about which one is correct for your data before copying either.
 
+--
+
+<!-- .slide: class="w3b-dark" -->
+### The other `on_delete` options, and `related_name`
+
+```python
+class Enrollment(models.Model):
+    student = models.ForeignKey(
+        Student, on_delete=models.SET_NULL, null=True, related_name="enrollments"
+    )
+```
+
+`SET_NULL` keeps the enrollment record but clears the reference, useful when you want history to survive even after the student is removed, and requires `null=True` on the field. `related_name="enrollments"` is what lets you write `student.enrollments.all()` instead of Django's clunkier default, `student.enrollment_set.all()`.
+
 ---
 
 <!-- .slide: class="w3b-light" -->
@@ -135,6 +149,24 @@ ada.courses.all()           # every course this student is in
 
 Django creates the join table automatically. Reach for an explicit `Enrollment` model instead, like the previous slide, the moment the relationship itself needs extra data, like an enrollment date or a grade.
 
+--
+
+<!-- .slide: class="w3b-light" -->
+### `through=`, the bridge between the two
+
+```python
+class Course(models.Model):
+    title = models.CharField(max_length=200)
+    students = models.ManyToManyField(Student, through="Enrollment")
+
+class Enrollment(models.Model):
+    student = models.ForeignKey(Student, on_delete=models.CASCADE)
+    course = models.ForeignKey(Course, on_delete=models.CASCADE)
+    grade = models.CharField(max_length=2, blank=True)   # extra data, lives on the join
+```
+
+`through=` tells Django "use my own model as the join table, not an automatic one." You get the convenience of `course.students.all()` from a plain `ManyToManyField`, while `grade` and `enrolled_on` still have somewhere to live. This is the pattern once a many-to-many relationship needs its own data.
+
 ---
 
 <!-- .slide: class="w3b-dark" -->
@@ -155,9 +187,43 @@ class Enrollment(models.Model):
 
 This makes double-enrollment impossible at the database level, not just something view code checks. A constraint holds even if someone edits the data directly, outside Django entirely.
 
+--
+
+<!-- .slide: class="w3b-dark" -->
+### `CheckConstraint`, validating a value's shape
+
+```python
+class Course(models.Model):
+    credit_hours = models.IntegerField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(check=models.Q(credit_hours__gt=0), name="positive_credits")
+        ]
+```
+
+`UniqueConstraint` stops duplicates. `CheckConstraint` enforces a condition on a single row, here, credit hours must be greater than zero. Same principle as before: the rule lives in the database, not just in a form's `clean()` method, so it holds no matter how the row gets written.
+
 ---
 
 <!-- .slide: class="w3b-light" -->
+<span class="eyebrow">03 · Aggregation</span>
+
+## Asking the database to do the counting
+
+```python
+from django.db.models import Count, Avg
+
+Student.objects.count()                                    # total rows
+Course.objects.annotate(student_count=Count("students"))     # count per course
+Enrollment.objects.aggregate(Avg("grade_points"))              # one summary value
+```
+
+`.count()` on a QuerySet returns a single number. `.annotate()` adds a computed value *per row* in the results, a count of students for each course. `.aggregate()` computes one summary value across the whole QuerySet. Doing any of this counting in a Python loop instead is both slower and more code.
+
+---
+
+<!-- .slide: class="w3b-dark" -->
 <span class="eyebrow">03 · Efficient queries</span>
 
 ## The N+1 problem, and how to avoid it
@@ -244,8 +310,9 @@ Lead.objects.filter(is_verified__isnull=True).select_related("domain")
 ## What should stick from this week
 
 - SQLite is fine for development. Postgres is what you deploy with.
-- `ForeignKey` for one-to-many, `ManyToManyField` when Django should manage the join table, an explicit model when the relationship itself needs data.
-- Constraints belong in the database, not just in view-level checks. They hold regardless of how the data gets written.
+- `ForeignKey` for one-to-many, `ManyToManyField` when Django should manage the join table, `through=` the moment that relationship needs its own data.
+- `UniqueConstraint` and `CheckConstraint` both live in the database, not just in view-level checks. They hold regardless of how the data gets written.
+- `.annotate()` and `.aggregate()` push counting and summarizing into the database, faster than a Python loop.
 - `select_related` and `prefetch_related` exist to kill N+1 queries. Reach for them the moment you loop over a queryset and touch a related field.
 
 ---
